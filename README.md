@@ -17,7 +17,8 @@ A monorepo of LibreOffice extensions for [extensions.libreoffice.org](https://ex
 | `test.py` | Packs a copy of an extension with its test added to its library, installs it with `unopkg` into a separate profile and runs the test in LibreOffice. |
 | `build.py` | Checks an extension, its XML and the files its manifest lists, and packs it into `build/<extension>-<version>.oxt`. |
 | `.github/act/ci.yml` | The local continuous integration workflow. |
-| `.github/workflows/publish.yml` | The publishing workflow. Only its `lint` job (ShellCheck and Ruff) is active until there is something to publish. |
+| `.github/packages.sh` | The packages, their versions and release tags, shared by the local CI and the release workflow. |
+| `.github/workflows/publish.yml` | The release workflow. Only its `lint` job (ShellCheck and Ruff) is active until there is something to release. |
 
 ## Extensions
 
@@ -58,11 +59,19 @@ gh act --trust-project-actrc
 
 act reads `.actrc`, which runs `.github/act/ci.yml` in `aljazmc/libreoffice-debian`. Without `--trust-project-actrc`, act ignores the container options in `.actrc`, which mount the output volume. The workflow lints with Ruff, tests and packs every extension, and copies the packages to the `libreoffice-monorepo-ci` Docker volume, under `build/`.
 
-## Publishing
+## Releases
 
-`.github/workflows/publish.yml` stays commented out until there is something to publish, except for its `lint` job, which runs ShellCheck and Ruff on a tag or when started manually. To enable publishing, remove the `# ` at the start of the remaining lines; the publishing job then runs after `lint`.
+Each extension is a package of its own: it is tested, versioned and released independently, while the tooling at the root is shared. `.github/packages.sh` defines the packages, the folders with a `description.xml`, for the local CI and the release workflow alike:
 
-Once enabled, the workflow runs on GitHub's `ubuntu-latest` with Ubuntu's LibreOffice. Started manually, it tests and packs an extension. On a tag `<extension>-v<version>`, for example `starter-v1.0.0`, it also attaches the `.oxt` file to a GitHub release. extensions.libreoffice.org does not offer an upload API yet, so each release has to be added there manually, and the extension's page has to be created before the first run.
+```sh
+.github/packages.sh list                 # the packages
+.github/packages.sh tag starter          # the release tag of one, starter-v1.0.0
+.github/packages.sh unreleased           # the packages whose version has no release yet
+```
+
+`.github/workflows/publish.yml` releases on every push to `main`: each package whose version has no tag `<package>-v<version>` yet is tested and packed, released on GitHub with that tag, its `.oxt`, and the commits since its previous release as notes, and made ready for extensions.libreoffice.org. That site does not offer an upload API yet, so each release is added there manually, as the summary of the run says, and the extension's page has to be created before the first run. Raising a package's version is therefore what releases it; a package that changed without a new version only produces a warning. A failed job can be rerun, as it keeps the release of its first run.
+
+The workflow stays commented out until there is something to release, except for its `lint` job, which runs ShellCheck and Ruff on every push to `main`. To enable it, remove the `# ` at the start of the remaining lines; the header of the file lists what has to be set up before the first run.
 
 ## License
 

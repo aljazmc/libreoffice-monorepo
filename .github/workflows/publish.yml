@@ -1,58 +1,98 @@
 # Only the job lint, ShellCheck and Ruff, runs for now: remove the "# " at the start of the other lines to enable the rest.
 #
-# # Publishes an extension when a tag <extension>-v<version> is pushed, e.g.
-# # starter-v1.0.0: tests it, packs it and attaches the .oxt to a GitHub
-# # release, from where it goes to extensions.libreoffice.org, the default
-# # repository of LibreOffice's extensions. It runs on GitHub's own
-# # ubuntu-latest, with Ubuntu's LibreOffice installed there; the local CI
+# # Releases the packages of .github/packages.sh on each push to main: every package whose
+# # version has no tag <package>-v<version> yet is tested and packed, released on GitHub with
+# # that tag and the commits since its last release as notes, and made ready for
+# # extensions.libreoffice.org, the default repository of LibreOffice's extensions. It runs
+# # on GitHub's own ubuntu-latest, with Ubuntu's LibreOffice installed there; the local CI
 # # (.github/act/ci.yml) tests in aljazmc/libreoffice-debian instead.
+# # Raising a package's version is what releases it; a package changed with the same version
+# # only gets a warning. A failed job can be rerun: it keeps the release of its first run.
 # #
-# # extensions.libreoffice.org has no upload API yet: a release is added by
-# # hand on the extension's page there, after signing in with a TDF account.
-# # The step "Upload to extensions.libreoffice.org" is where an upload goes
-# # when there is an API; until then it only prints what to do.
+# # extensions.libreoffice.org has no upload API yet: the .oxt of the release is added
+# # manually as a new release on the extension's page there, after signing in with a TDF
+# # account. The step "Upload to extensions.libreoffice.org" is where an upload goes when
+# # there is an API; until then it only says what to do, in the summary of the run.
 # #
-# # Once, before the first run: publish the extension's page on
-# # https://extensions.libreoffice.org/ by hand.
+# # Once, before the first run: publish each extension's page on
+# # https://extensions.libreoffice.org/ manually.
 #
-name: Publish to extensions.libreoffice.org
+name: Release
 
 on:
-    workflow_dispatch:
-        inputs:
-            extension:
-                description: The extension to test and pack, e.g. starter
-                default: starter
     push:
-        tags:
-            - "*-v*"
+        branches: [main]
+    workflow_dispatch:
 
 permissions:
-    contents: write  # to create the release
+    contents: read
+
+# one release run at a time, never cancelled halfway
+concurrency:
+    group: release
+    cancel-in-progress: false
 
 jobs:
-    # the shell scripts and the Python scripts, as the local CI lints them, before anything is published
+    # the shell scripts, and the Python scripts, as the local CI lints them, before anything is released
     lint:
         runs-on: ubuntu-latest
         timeout-minutes: 10
-        permissions:
-            contents: read
         steps:
             - uses: actions/checkout@v7
             # ShellCheck comes with the runner
             - name: Install Ruff
               run: pipx install ruff==0.17.7
             - run: ruff check --no-cache .
-            - run: shellcheck project.sh
-#
-#     publish:
+            - run: shellcheck project.sh .github/packages.sh
+
+#     # the packages to release: those whose version has no tag <package>-v<version> yet
+#     plan:
 #         needs: lint
 #         runs-on: ubuntu-latest
+#         timeout-minutes: 5
+#         outputs:
+#             packages: ${{ steps.plan.outputs.packages }}
+#         steps:
+#             - uses: actions/checkout@v7
+#               with:
+#                   # the tags too, which tell what is released
+#                   fetch-depth: 0
+#             - id: plan
+#               run: |
+#                   packages=$(.github/packages.sh unreleased)
+#                   echo "To release: $packages"
+#                   echo "packages=$packages" >> "$GITHUB_OUTPUT"
+#                   for package in $(.github/packages.sh stale); do
+#                       echo "::warning::$package changed since $(.github/packages.sh tag "$package") with the same version: raise its version to release it"
+#                   done
+#
+#     # one job a package: tests and packs it, releases it on GitHub with its tag, and says how it goes to extensions.libreoffice.org
+#     release:
+#         needs: plan
+#         if: needs.plan.outputs.packages != '[]'
+#         runs-on: ubuntu-latest
 #         timeout-minutes: 20
+#         permissions:
+#             contents: write  # to create the tag and the release
+#         strategy:
+#             fail-fast: false
+#             matrix:
+#                 package: ${{ fromJSON(needs.plan.outputs.packages) }}
 #         env:
+#             PACKAGE: ${{ matrix.package }}
 #             PYTHONDONTWRITEBYTECODE: "1"
 #         steps:
 #             - uses: actions/checkout@v7
+#               with:
+#                   # the tags too, for the notes since the last release
+#                   fetch-depth: 0
+#
+#             - name: Read the version and the tag
+#               run: |
+#                   {
+#                       echo "VERSION=$(.github/packages.sh version "$PACKAGE")"
+#                       echo "TAG=$(.github/packages.sh tag "$PACKAGE")"
+#                   } >> "$GITHUB_ENV"
 #
 #             - name: Install LibreOffice
 #               run: |
@@ -60,37 +100,24 @@ jobs:
 #                   sudo apt-get install -y --no-install-recommends libreoffice-writer
 #                   soffice --version
 #
-#             - name: Read the extension
-#               id: extension
-#               env:
-#                   INPUT: ${{ inputs.extension }}
-#               run: |
-#                   if [ "$GITHUB_REF_TYPE" = tag ]; then
-#                       extension="${GITHUB_REF_NAME%-v*}"
-#                       version="${GITHUB_REF_NAME##*-v}"
-#                       grep -q "<version value=\"$version\"/>" "$extension/description.xml" ||
-#                           { echo "the tag does not match the version in $extension/description.xml"; exit 1; }
-#                   else
-#                       extension="$INPUT"
-#                   fi
-#                   echo "extension=$extension" >> "$GITHUB_OUTPUT"
-#
 #             - name: Test and pack
-#               env:
-#                   EXTENSION: ${{ steps.extension.outputs.extension }}
 #               run: |
-#                   python3 test.py "$EXTENSION"
-#                   python3 build.py "$EXTENSION"
+#                   python3 test.py "$PACKAGE"
+#                   python3 build.py "$PACKAGE"
 #
-#             - name: Release on GitHub
-#               if: github.ref_type == 'tag'
+#             # a rerun of a failed job keeps the release of its first run
+#             - name: Release on GitHub, with its tag
 #               env:
 #                   GH_TOKEN: ${{ github.token }}
-#               run: gh release create "$GITHUB_REF_NAME" build/*.oxt --title "$GITHUB_REF_NAME" --notes "Release $GITHUB_REF_NAME"
+#               run: |
+#                   if ! gh release view "$TAG" > /dev/null 2>&1; then
+#                       .github/packages.sh notes "$PACKAGE" > "$RUNNER_TEMP/notes.md"
+#                       gh release create "$TAG" "build/$PACKAGE-$VERSION.oxt" \
+#                           --target "$GITHUB_SHA" --title "$PACKAGE $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+#                   fi
 #
 #             - name: Upload to extensions.libreoffice.org
-#               if: github.ref_type == 'tag'
 #               run: |
-#                   echo "Add build/*.oxt as a new release on the extension's page of https://extensions.libreoffice.org/."
+#                   echo "Add $PACKAGE-$VERSION.oxt of the release $TAG as a new release on the extension's page of https://extensions.libreoffice.org/." >> "$GITHUB_STEP_SUMMARY"
 #                   # with an API, e.g.:
-#                   # curl --fail-with-body -H "Authorization: Bearer $LIBREOFFICE_TOKEN" -F "file=@build/..." https://extensions.libreoffice.org/...
+#                   # curl --fail-with-body -H "Authorization: Bearer $LIBREOFFICE_TOKEN" -F "file=@build/$PACKAGE-$VERSION.oxt" https://extensions.libreoffice.org/...
