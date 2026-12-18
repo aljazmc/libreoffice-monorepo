@@ -1,2 +1,8 @@
 # packages of build.py
 build/
+
+# bytecode of Python
+__pycache__/
+
+# cache of Ruff
+.ruff_cache/

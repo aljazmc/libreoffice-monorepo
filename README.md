@@ -31,8 +31,11 @@ LibreOffice, Python and Ruff run in Docker, in [`aljazmc/libreoffice-debian`](ht
 ./project.sh lint             # lint test.py and build.py with Ruff
 ./project.sh fix              # write the fixes of Ruff
 ./project.sh soffice <args>   # any LibreOffice command, e.g. ./project.sh soffice --version
+./project.sh clean [-n]       # remove build/ and the caches (-n only lists it)
 ./project.sh shell            # a shell in the container
 ```
+
+`clean` removes only what git ignores and does not track, so never a committed file or a secret, works from whichever directory it is run, and prints nothing unless something fails.
 
 `docker-compose.yml` runs them as the host user on the repository; `build/` is ignored by git. To try a package in LibreOffice: **Tools > Extensions > Add**.
 
