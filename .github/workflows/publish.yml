@@ -1,0 +1,63 @@
+# Publishes an extension when a tag <extension>-v<version> is pushed, e.g.
+# starter-v1.0.0: tests it, packs it and attaches the .oxt to a GitHub
+# release, from where it goes to extensions.libreoffice.org, the default
+# repository of LibreOffice's extensions.
+#
+# extensions.libreoffice.org has no upload API yet: a release is added by
+# hand on the extension's page there, after signing in with a TDF account.
+# The step "Upload to extensions.libreoffice.org" is where an upload goes
+# when there is an API; until then it only prints what to do.
+#
+# Not enabled yet: the job below only says so. To enable it:
+#   1. publish the extension's page on https://extensions.libreoffice.org/
+#      by hand once
+#   2. remove the step "Not enabled" and uncomment the rest
+
+name: Publish to extensions.libreoffice.org
+
+on:
+    workflow_dispatch:
+    # push:
+    #     tags:
+    #         - "*-v*"
+
+permissions:
+    contents: read
+    # contents: write  # to create the release
+
+jobs:
+    publish:
+        runs-on: ubuntu-latest
+        # container: aljazmc/libreoffice-debian:26.8.3.1-YYYYMMDD
+        timeout-minutes: 15
+        steps:
+            - name: Not enabled
+              run: echo "Publishing is not enabled yet, see the top of .github/workflows/publish.yml"
+
+            # - uses: actions/checkout@v7
+
+            # - name: Read the tag
+            #   id: tag
+            #   run: |
+            #       extension="${GITHUB_REF_NAME%-v*}"
+            #       version="${GITHUB_REF_NAME##*-v}"
+            #       grep -q "<version value=\"$version\"/>" "$extension/description.xml" ||
+            #           { echo "the tag does not match the version in $extension/description.xml"; exit 1; }
+            #       echo "extension=$extension" >> "$GITHUB_OUTPUT"
+            #       echo "version=$version" >> "$GITHUB_OUTPUT"
+
+            # - name: Test and pack
+            #   run: |
+            #       python3 test.py "${{ steps.tag.outputs.extension }}"
+            #       python3 build.py "${{ steps.tag.outputs.extension }}"
+
+            # - name: Release on GitHub
+            #   env:
+            #       GH_TOKEN: ${{ github.token }}
+            #   run: gh release create "$GITHUB_REF_NAME" build/*.oxt --title "$GITHUB_REF_NAME" --notes "Release $GITHUB_REF_NAME"
+
+            # - name: Upload to extensions.libreoffice.org
+            #   run: |
+            #       echo "Add build/*.oxt as a new release on the extension's page of https://extensions.libreoffice.org/."
+            #       # with an API, e.g.:
+            #       # curl --fail-with-body -H "Authorization: Bearer $LIBREOFFICE_TOKEN" -F "file=@build/..." https://extensions.libreoffice.org/...
