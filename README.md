@@ -38,6 +38,7 @@ LibreOffice, Python and Ruff run in Docker, in [`aljazmc/libreoffice-debian`](ht
 ```sh
 ./project.sh test starter     # test the extension in LibreOffice
 ./project.sh build starter    # check and pack it into build/starter-1.0.0.oxt
+./project.sh check [name]     # test and build every extension, or one, as the release workflow does
 ./project.sh lint             # lint test.py and build.py with Ruff
 ./project.sh fix              # apply Ruff's fixes
 ./project.sh soffice <args>   # run any LibreOffice command, e.g. ./project.sh soffice --version
@@ -73,7 +74,7 @@ Each extension is a package of its own: it is tested, versioned and released ind
 .github/packages.sh unreleased           # the packages whose version has no release yet
 ```
 
-`.github/workflows/publish.yml` releases on every push to `main`: each package whose version has no tag `<package>-v<version>` yet is tested and packed, released on GitHub with that tag, its `.oxt`, and the commits since its previous release as notes, and made ready for extensions.libreoffice.org. That site does not offer an upload API yet, so each release is added there manually, as the summary of the run says, and the extension's page has to be created before the first run. Raising a package's version is therefore what releases it; a package that changed without a new version only produces a warning. A failed job can be rerun, as it keeps the release of its first run.
+`.github/workflows/publish.yml` releases on every push to `main`: each package whose version has no tag `<package>-v<version>` yet is tested and packed, released on GitHub with that tag, its `.oxt`, and the commits since its previous release as notes, and made ready for extensions.libreoffice.org. That site does not offer an upload API yet, so each release is added there manually, as the summary of the run says, and the extension's page has to be created before the first run. Raising a package's version is therefore what releases it; a package that changed without a new version only produces a warning. A failed job can be rerun, as it keeps the release of its first run. To run the same checks locally, before raising a version or at any other time, use `./project.sh check`, or `./project.sh check <package>` for one package.
 
 The workflow stays commented out until there is something to release, except for its `lint` job, which runs ShellCheck and Ruff on every push to `main`. To enable it, remove the `# ` at the start of the remaining lines; the header of the file lists what has to be set up before the first run.
 
