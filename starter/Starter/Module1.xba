@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE script:module PUBLIC "-//OpenOffice.org//DTD OfficeDocument 1.0//EN" "module.dtd">
+<script:module xmlns:script="http://openoffice.org/2000/script" script:name="Module1" script:language="StarBasic">
+REM The starter extension, and the template for new extensions: Tools &gt;
+REM Add-Ons &gt; Insert Greeting in Writer adds a paragraph with a greeting at
+REM the end of the document.
+
+Const GREETING = &quot;Hello from starter&quot;
+
+REM The menu item of Addons.xcu runs this, on the document in front.
+Sub Main
+    InsertGreeting(ThisComponent)
+End Sub
+
+REM Adds a paragraph with the greeting at the end of a Writer document.
+Sub InsertGreeting(document As Object)
+    Dim text As Object
+    text = document.getText()
+    If Len(text.getString()) &gt; 0 Then
+        text.insertControlCharacter(text.getEnd(), _
+            com.sun.star.text.ControlCharacter.PARAGRAPH_BREAK, False)
+    End If
+    text.insertString(text.getEnd(), GREETING, False)
+End Sub
+</script:module>

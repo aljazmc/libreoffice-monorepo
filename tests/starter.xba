@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE script:module PUBLIC "-//OpenOffice.org//DTD OfficeDocument 1.0//EN" "module.dtd">
+<script:module xmlns:script="http://openoffice.org/2000/script" script:name="Tests" script:language="StarBasic">
+REM The test of starter: test.py adds it to the library as the module Tests
+REM and runs Run, which writes ok, or what failed, to $TEST_RESULT.
+
+Sub Run
+    Dim result As String
+    On Error GoTo Failed
+    result = Check()
+    GoTo Done
+Failed:
+    result = &quot;error &quot; &amp; Err &amp; &quot; on line &quot; &amp; Erl &amp; &quot;: &quot; &amp; Error$
+Done:
+    Dim file As Integer
+    file = FreeFile
+    Open Environ(&quot;TEST_RESULT&quot;) For Output As #file
+    Print #file, result
+    Close #file
+End Sub
+
+REM A new document gets one paragraph, a document with text one more.
+Function Check() As String
+    Dim options(0) As New com.sun.star.beans.PropertyValue
+    options(0).Name = &quot;Hidden&quot;
+    options(0).Value = True
+    Dim document As Object
+    document = StarDesktop.loadComponentFromURL( _
+        &quot;private:factory/swriter&quot;, &quot;_blank&quot;, 0, options())
+
+    InsertGreeting(document)
+    If document.getText().getString() &lt;&gt; &quot;Hello from starter&quot; Then
+        Check = &quot;empty document: &quot; &amp; document.getText().getString()
+        document.close(True)
+        Exit Function
+    End If
+
+    InsertGreeting(document)
+    Dim paragraphs As Object, count As Integer
+    paragraphs = document.getText().createEnumeration()
+    Do While paragraphs.hasMoreElements()
+        paragraphs.nextElement()
+        count = count + 1
+    Loop
+    document.close(True)
+    If count &lt;&gt; 2 Then
+        Check = &quot;expected 2 paragraphs, got &quot; &amp; count
+    Else
+        Check = &quot;ok&quot;
+    End If
+End Function
+</script:module>
