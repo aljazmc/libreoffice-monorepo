@@ -1,6 +1,6 @@
 # libreoffice-monorepo
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MPL 2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![LibreOffice: 26.8](https://img.shields.io/badge/LibreOffice-26.8-18a303?logo=libreoffice&logoColor=white)](https://www.libreoffice.org/)
 [![Output: .oxt](https://img.shields.io/badge/output-.oxt-0a7bbb)](#running-things)
 [![Docker: aljazmc/libreoffice-debian](https://img.shields.io/badge/Docker-aljazmc%2Flibreoffice--debian-2496ed?logo=docker&logoColor=white)](https://hub.docker.com/r/aljazmc/libreoffice-debian)
@@ -49,4 +49,4 @@ The CI is local only, run from the root with `gh act --trust-project-actrc` ([ac
 
 ## License
 
-[MIT](LICENSE)
+Copyright (c) 2026 aljazmc. Licensed under the [Mozilla Public License 2.0](LICENSE), the license of LibreOffice.
