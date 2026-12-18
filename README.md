@@ -15,7 +15,7 @@ LibreOffice extensions for [extensions.libreoffice.org](https://extensions.libre
 | `test.py` | Packs a copy of an extension with its test added to its library, installs it with `unopkg` into a profile of its own and runs the test in LibreOffice. |
 | `build.py` | Checks an extension, its XML and the files of its manifest, and packs it into `build/<extension>-<version>.oxt`. |
 | `.github/act/ci.yml` | The local CI. |
-| `.github/workflows/publish.yml` | Publishing, not enabled yet. |
+| `.github/workflows/publish.yml` | Publishing, its release steps not enabled yet. |
 
 ## An extension
 
@@ -42,7 +42,7 @@ The CI is local only, run from the root with `gh act --trust-project-actrc` ([ac
 
 ## Publishing
 
-`.github/workflows/publish.yml` is meant to test and pack an extension when a tag `<extension>-v<version>` is pushed, e.g. `starter-v1.0.0`, and attach the `.oxt` to a GitHub release. extensions.libreoffice.org has no upload API yet, so a release is added there by hand. The workflow is not enabled: its steps are commented out, and the top of the file says what it needs first.
+`.github/workflows/publish.yml` runs on GitHub's own `ubuntu-latest`, with Ubuntu's LibreOffice installed there: run by hand, it tests and packs an extension; on a tag `<extension>-v<version>`, e.g. `starter-v1.0.0`, it is meant to attach the `.oxt` to a GitHub release too. extensions.libreoffice.org has no upload API yet, so a release is added there by hand. Releasing is not enabled: the tag trigger and the steps after testing are commented out.
 
 ## License
 
