@@ -1,0 +1,39 @@
+name: CI libreoffice-monorepo
+
+on: workflow_dispatch
+
+permissions:
+    contents: read
+
+jobs:
+    lint:
+        if: github.actor == 'nektos/act'
+        runs-on: libreoffice
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7
+            - run: ruff check --no-cache .
+
+    build:
+        needs: lint
+        if: github.actor == 'nektos/act'
+        runs-on: libreoffice
+        timeout-minutes: 20
+        env:
+            PYTHONDONTWRITEBYTECODE: "1"
+        steps:
+            - uses: actions/checkout@v7
+            - name: Take over /ci
+              run: |
+                  sudo chown "$(id -u):$(id -g)" /ci
+                  rm -rf /ci/build
+                  mkdir -p /ci/build
+
+            - name: Test and pack the extensions
+              run: |
+                  for description in */description.xml; do
+                      extension=$(dirname "$description")
+                      python3 test.py "$extension"
+                      python3 build.py "$extension"
+                  done
+                  cp -v build/*.oxt /ci/build/

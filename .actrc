@@ -1,0 +1,6 @@
+-W .github/act/ci.yml
+-P libreoffice=aljazmc/libreoffice-debian:26.8.3.1-20261214
+--pull=false
+--detect-event
+--container-options -v libreoffice-monorepo-ci:/ci
+--env-file /dev/null
