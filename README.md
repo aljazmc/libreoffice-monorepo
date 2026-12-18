@@ -59,6 +59,10 @@ gh act --trust-project-actrc
 
 act reads `.actrc`, which runs `.github/act/ci.yml` in `aljazmc/libreoffice-debian`. Without `--trust-project-actrc`, act ignores the container options in `.actrc`, which mount the output volume. The workflow lints with Ruff, tests and packs every extension, and copies the packages to the `libreoffice-monorepo-ci` Docker volume, under `build/`.
 
+## Naming conventions
+
+An extension's folder is its name; the `identifier` in its `description.xml` is a reverse domain name, such as `org.aljazmc.starter`, and its `version` is a semantic version. A release is tagged `<name>-v<version>`, and its file is `<name>-<version>.oxt`: for example, `starter-v1.0.0` and `starter-1.0.0.oxt`.
+
 ## Releases
 
 Each extension is a package of its own: it is tested, versioned and released independently, while the tooling at the root is shared. `.github/packages.sh` defines the packages, the folders with a `description.xml`, for the local CI and the release workflow alike:
