@@ -15,7 +15,7 @@ LibreOffice extensions for [extensions.libreoffice.org](https://extensions.libre
 | `test.py` | Packs a copy of an extension with its test added to its library, installs it with `unopkg` into a profile of its own and runs the test in LibreOffice. |
 | `build.py` | Checks an extension, its XML and the files of its manifest, and packs it into `build/<extension>-<version>.oxt`. |
 | `.github/act/ci.yml` | The local CI. |
-| `.github/workflows/publish.yml` | Publishing, commented out until there is something to publish. |
+| `.github/workflows/publish.yml` | Publishing, commented out until there is something to publish, but for its job `lint`, ShellCheck and Ruff. |
 
 ## An extension
 
@@ -45,7 +45,7 @@ The CI is local only, run from the root with `gh act --trust-project-actrc` ([ac
 
 ## Publishing
 
-`.github/workflows/publish.yml` is commented out until there is something to publish: remove the `# ` at the start of every line to enable it. Enabled, it runs on GitHub's own `ubuntu-latest`, with Ubuntu's LibreOffice installed there: run by hand, it tests and packs an extension; on a tag `<extension>-v<version>`, e.g. `starter-v1.0.0`, it also attaches the `.oxt` to a GitHub release. extensions.libreoffice.org has no upload API yet, so a release is added there by hand; the extension's page there is made by hand before the first run.
+`.github/workflows/publish.yml` is commented out until there is something to publish, but for its job `lint`, ShellCheck and Ruff, which runs on a tag or by hand: remove the `# ` at the start of the other lines to enable the rest, which then runs after `lint`. Enabled, it runs on GitHub's own `ubuntu-latest`, with Ubuntu's LibreOffice installed there: run by hand, it tests and packs an extension; on a tag `<extension>-v<version>`, e.g. `starter-v1.0.0`, it also attaches the `.oxt` to a GitHub release. extensions.libreoffice.org has no upload API yet, so a release is added there by hand; the extension's page there is made by hand before the first run.
 
 ## License
 

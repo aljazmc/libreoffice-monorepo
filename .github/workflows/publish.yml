@@ -1,4 +1,4 @@
-# Commented out until there is something to publish: remove the "# " at the start of every line to enable it.
+# Only the job lint, ShellCheck and Ruff, runs for now: remove the "# " at the start of the other lines to enable the rest.
 #
 # # Publishes an extension when a tag <extension>-v<version> is pushed, e.g.
 # # starter-v1.0.0: tests it, packs it and attaches the .oxt to a GitHub
@@ -15,23 +15,38 @@
 # # Once, before the first run: publish the extension's page on
 # # https://extensions.libreoffice.org/ by hand.
 #
-# name: Publish to extensions.libreoffice.org
+name: Publish to extensions.libreoffice.org
+
+on:
+    workflow_dispatch:
+        inputs:
+            extension:
+                description: The extension to test and pack, e.g. starter
+                default: starter
+    push:
+        tags:
+            - "*-v*"
+
+permissions:
+    contents: write  # to create the release
+
+jobs:
+    # the shell scripts and the Python scripts, as the local CI lints them, before anything is published
+    lint:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@v7
+            # ShellCheck comes with the runner
+            - name: Install Ruff
+              run: pipx install ruff==0.17.7
+            - run: ruff check --no-cache .
+            - run: shellcheck project.sh
 #
-# on:
-#     workflow_dispatch:
-#         inputs:
-#             extension:
-#                 description: The extension to test and pack, e.g. starter
-#                 default: starter
-#     push:
-#         tags:
-#             - "*-v*"
-#
-# permissions:
-#     contents: write  # to create the release
-#
-# jobs:
 #     publish:
+#         needs: lint
 #         runs-on: ubuntu-latest
 #         timeout-minutes: 20
 #         env:
