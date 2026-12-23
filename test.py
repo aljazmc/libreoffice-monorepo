@@ -1,9 +1,12 @@
-"""Tests an extension in LibreOffice: packs a copy of it with the Basic module
-tests/<extension>.xba added to its library as Tests, installs the copy into a
+"""Tests an extension: runs the universal tests of tests/, which every
+extension passes, functions test_<what>(folder) of files test_<what>.py, then
+its own test in LibreOffice: packs a copy of it with the Basic module
+<extension>/tests/Tests.xba added to its library, installs the copy into a
 profile of its own and runs Tests.Run, which writes ok or what failed.
 
     python3 test.py <extension>"""
 
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -13,6 +16,21 @@ import tempfile
 import build
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+
+
+def universal_tests():
+    """The test functions of the test_*.py files of tests/, in order."""
+    found = []
+    for file in sorted(os.listdir(os.path.join(ROOT, "tests"))):
+        if file.startswith("test_") and file.endswith(".py"):
+            path = os.path.join(ROOT, "tests", file)
+            spec = importlib.util.spec_from_file_location(file[:-3], path)
+            test_module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(test_module)
+            found += [(f"{file}::{name}", getattr(test_module, name))
+                      for name in vars(test_module)
+                      if name.startswith("test_")]
+    return found
 
 
 def library(folder):
@@ -27,16 +45,20 @@ if len(sys.argv) != 2:
     sys.exit("usage: python3 test.py <extension>")
 name = sys.argv[1]
 folder = os.path.join(ROOT, name)
-tests = os.path.join(ROOT, "tests", name + ".xba")
+tests = os.path.join(folder, "tests", "Tests.xba")
 if not os.path.isfile(os.path.join(folder, "description.xml")):
     sys.exit(f"extension not found: {name}")
 if not os.path.isfile(tests):
-    sys.exit(f"no tests/{name}.xba")
+    sys.exit(f"no {name}/tests/Tests.xba")
 build.check(folder)
+for test_name, test in universal_tests():
+    test(folder)
+    print(f"  {test_name}: ok")
 
 with tempfile.TemporaryDirectory() as home:
     copy = os.path.join(home, name)
-    shutil.copytree(folder, copy)
+    shutil.copytree(folder, copy, ignore=lambda directory, _: (
+        ["tests"] if directory == folder else []))
     basic = library(copy)
     shutil.copy(tests, os.path.join(basic, "Tests.xba"))
     xlb = os.path.join(basic, "script.xlb")

@@ -6,15 +6,16 @@
 [![Docker: aljazmc/libreoffice-debian](https://img.shields.io/badge/Docker-aljazmc%2Flibreoffice--debian-2496ed?logo=docker&logoColor=white)](https://hub.docker.com/r/aljazmc/libreoffice-debian)
 [![CI: local, act](https://img.shields.io/badge/CI-local%2C%20act-6b4fbb?logo=githubactions&logoColor=white)](#continuous-integration)
 
-A monorepo of LibreOffice extensions for [extensions.libreoffice.org](https://extensions.libreoffice.org/). Each extension has its own folder and a Basic test in `tests/`; a shared test runner and packer sit at the root.
+A monorepo of LibreOffice extensions for [extensions.libreoffice.org](https://extensions.libreoffice.org/). Each extension has its own folder, with its Basic test in its `tests/`; the universal tests in `tests/`, a shared test runner and packer sit at the root.
 
 ## Repository layout
 
 | Path | Purpose |
 | --- | --- |
 | `<extension>/` | One extension: `description.xml`, `META-INF/manifest.xml` and the files the manifest lists. For example `starter/`, with a Basic library and a menu item. |
-| `tests/<extension>.xba` | The extension's test: a Basic module whose `Run` routine writes `ok`, or a description of the failure, to `$TEST_RESULT`. |
-| `test.py` | Packs a copy of an extension with its test added to its library, installs it with `unopkg` into a separate profile and runs the test in LibreOffice. |
+| `<extension>/tests/Tests.xba` | The extension's own test: a Basic module whose `Run` routine writes `ok`, or a description of the failure, to `$TEST_RESULT`. `build.py` leaves it out of the package. |
+| `tests/` | The universal tests, which every extension passes: functions `test_<what>(folder)` in files `test_<what>.py`. It is not an extension. |
+| `test.py` | Runs the universal tests of `tests/`, then packs a copy of an extension with its own test added to its library, installs it with `unopkg` into a separate profile and runs the test in LibreOffice. |
 | `build.py` | Checks an extension, its XML and the files its manifest lists, and packs it into `build/<extension>-<version>.oxt`. |
 | `.github/act/ci.yml` | The local continuous integration workflow. |
 | `.github/packages.sh` | The packages, their versions and release tags, shared by the local CI and the release workflow. |
@@ -27,7 +28,7 @@ A monorepo of LibreOffice extensions for [extensions.libreoffice.org](https://ex
 1. Copy `starter/` to `<name>/`.
 2. Change the identifier and name in `description.xml`.
 3. Rename the library: its folder, `script.xlb`, `META-INF/manifest.xml` and the URL in `Addons.xcu`.
-4. Copy `tests/starter.xba` to `tests/<name>.xba`.
+4. Change the test in its `tests/Tests.xba`.
 
 The [Extension Development](https://wiki.documentfoundation.org/Development/Extension_Development) wiki covers the rest.
 
